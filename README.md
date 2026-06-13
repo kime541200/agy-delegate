@@ -6,7 +6,7 @@ Works with any agent that supports skills or custom instructions — Claude Code
 
 ## When to use
 
-Trigger this skill when all three conditions are met:
+A good fit when all three are true:
 
 | Condition | Example |
 |-----------|---------|
@@ -46,28 +46,16 @@ Copy `SKILL.md` into your project's agent skill directory, or reference this rep
 
 | Agent | Skill directory |
 |-------|----------------|
-| Claude Code | `.claude/skills/` |
-| Cursor | `.cursor/rules/` |
-| OpenCode | `.opencode/skills/` |
-| Codex | `.codex/instructions/` |
+| Claude Code | `~/.claude/skills/` |
+| OpenCode | `~/.config/opencode/skills` |
+| Codex | `~/.codex/skills/` |
 
 Once installed, the agent will invoke it automatically when conditions (a)–(c) are met. You can also trigger it explicitly:
 
 > "Use agy to inventory all API endpoints in this repo."
 
-## Skill file
-
-The skill logic lives in [`SKILL.md`](./SKILL.md). It instructs the agent to:
-
-- Run `agy models` and select the best Gemini model
-- Construct the `agy -p "..." --model "..." --dangerously-skip-permissions` command
-- Write self-contained prompts with explicit output format requirements
-- Run independent sweeps in parallel as background tasks
-- Spot-check the output before acting on it
-
 ## Notes
 
-- `--dangerously-skip-permissions` is required in print mode to prevent permission prompts from hanging the process; for read-only analysis tasks this is safe. Add `--sandbox` for extra restriction.
 - Raise `--print-timeout` for large jobs (default 5m, e.g. `--print-timeout 15m`).
 - Results come from a low-cost model: reliable for enumeration, weaker on judgment. Spot-check before building further work on top.
 
