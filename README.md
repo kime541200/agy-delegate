@@ -1,6 +1,6 @@
 # agy-delegate
 
-An Agent Skill that offloads token-heavy, low-reasoning work to a cheap LLM via the [Antigravity CLI](https://antigravity.dev) (`agy`), so the bulk reading happens outside your main context and only a compact digest comes back.
+An Agent Skill that offloads token-heavy, low-reasoning work to a cheap LLM via the [Antigravity CLI](https://antigravity.google/product/antigravity-cli) (`agy`), so the bulk reading happens outside your main context and only a compact digest comes back.
 
 Works with any agent that supports skills or custom instructions — Claude Code, Cursor, Codex, OpenCode, and others.
 
