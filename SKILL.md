@@ -1,44 +1,69 @@
 ---
 name: agy-delegate
-description: Delegate token-heavy but low-difficulty work to a low-cost LLM via the Antigravity CLI (`agy`), so the bulk reading happens outside the main context and only a digest comes back. Use whenever a task meets all three conditions — (a) the expected reading volume is large, (b) each step needs no deep reasoning, (c) only the final summary or list matters. Typical cases — full-codebase inventories (API endpoints, env vars, TODOs), digesting large logs or data files, whole-repo architectural summaries, mechanical compliance sweeps across many files, bulk web research, 大量網路搜尋, 大量 web research, or surveying many pages and returning a consolidated digest. For locating code or answering "where is X", use the harness's native search or exploration tools (e.g. Explore in Claude Code) instead.
+description: Delegate a large corpus sweep to a low-cost Gemini model through the Antigravity CLI (`agy`) when the input is large, the work is mechanical and low-judgment, and only an evidence-backed digest needs to return to the current context. Use for repository-wide inventories, large logs or datasets, mechanical compliance sweeps, whole-repository summaries, or multi-page web research. Use native search for targeted lookups such as locating a symbol or file.
 ---
 
-# Delegate to agy
+# Delegate corpus sweeps to agy
 
-Run the Antigravity CLI (`agy`) directly via Bash to offload token-heavy, low-reasoning work to a low-cost LLM. You construct the prompt, `agy` does the bulk reading (files or web), and only its final digest enters your context.
+## 1. Confirm the delegation fit
 
-## Pick the model
+Proceed only when all three gates hold:
 
-Run `agy models` first, then choose the best Gemini model: newest version number at the highest reasoning tier (e.g. prefer a newer-generation Flash at "(High)" over older Pro models). Stick to Gemini entries — non-Gemini models in the list defeat the cost-saving purpose.
+1. The corpus is large enough that reading it in the current context would be expensive.
+2. The work is mechanical extraction, enumeration, or digestion rather than nuanced judgment.
+3. The current context needs an evidence-backed digest rather than the source material itself.
 
-## Build the command
+Use native search or exploration for a targeted lookup. Complete this step when each gate has a concrete yes; otherwise continue with native tools.
+
+## 2. Select the model
+
+Run `agy models`, then select by this order:
+
+1. The exact returned ID for the newest Gemini Flash model at the `high` tier.
+2. If unavailable, the newest returned Gemini model at the `high` tier.
+3. If unavailable, the newest returned Gemini model.
+
+Complete this step when the value passed to `--model` appears verbatim in the current `agy models` output.
+
+## 3. Build a bounded prompt
+
+Write a self-contained prompt that includes:
+
+1. The working directory and exact paths, URLs, queries, or file patterns in scope.
+2. A read-only boundary: inspect the named sources, return findings, and leave the workspace unchanged.
+3. The exact extraction or digestion task.
+4. The required output schema.
+5. An evidence field for every finding, such as a file and line number or a source URL.
+6. A coverage ledger for an inventory or sweep: inputs discovered, inputs checked, inputs skipped with reasons, errors, and result count.
+7. A finite source, query, and date boundary for web research, where exhaustive coverage is not possible.
+
+For an inventory, require `checked + explicitly skipped = discovered` with no unexplained gap. Complete this step when the prompt contains the scope, read-only boundary, task, output schema, evidence requirement, and applicable coverage boundary.
+
+## 4. Run in a sandbox
 
 ```bash
 agy -p "<prompt>" \
-  --model "<best Gemini model>" \
+  --model "<exact model ID from agy models>" \
+  --sandbox \
   --dangerously-skip-permissions \
   --print-timeout 15m
 ```
 
-- `-p` runs non-interactively and prints the response.
-- `--dangerously-skip-permissions` is required in print mode, otherwise tool permission prompts hang the run; for analysis-only tasks this is safe, and you can add `--sandbox` for extra restriction.
-- `--add-dir <path>` (repeatable) brings extra directories into the workspace when the task spans multiple locations.
-- Raise `--print-timeout` for large jobs (default 5m).
-- `agy` can search the web on its own — no extra flag needed; just ask for it in the prompt.
+`--dangerously-skip-permissions` prevents print-mode permission prompts from hanging the run; the sandbox, read-only prompt, and exact scope provide the safety boundary. Add one `--add-dir <path>` for each required directory outside the working directory. Ask for web research in the prompt; no separate web flag is required. Increase the timeout when the bounded corpus reasonably needs more than 15 minutes.
 
-## Write a self-contained prompt
+Complete this step when the process exits successfully and one complete digest has been captured. Treat a timeout, non-zero exit, or partial response as a failed run rather than a result.
 
-`agy` sees only what you pass it. Include in the prompt:
+## 5. Parallelize independent sweeps
 
-1. The working directory or target paths, and what to read or search.
-2. The exact question or extraction task.
-3. The expected output format (e.g. "a markdown table with columns X, Y" or "a flat list, one item per line") — you consume this output directly, so make it easy to parse.
-4. An explicit instruction to be exhaustive when the task is an inventory or sweep — low-cost models stop early unless told not to.
+For unrelated sweeps, start one tracked execution or session per job with the host's parallel mechanism. Keep their outputs separate and wait for every job to finish.
 
-## Independent jobs run in parallel
+Complete this step when every job has exited successfully and every digest has been captured; surface each failed job explicitly.
 
-When delegating several unrelated sweeps, launch each `agy` command as a background Bash task instead of running them sequentially.
+## 6. Verify before use
 
-## Treat results accordingly
+Treat the delegated digest as provisional evidence:
 
-The output comes from a low-cost model: reliable for enumeration and digestion, weaker on judgment. Spot-check any claim you are about to act on (e.g. verify one or two listed locations exist) before building further work on top of it.
+- Before an edit or decision, verify every claim that drives that action against its cited source.
+- For a non-actionable summary, verify the coverage ledger and at least one finding from every output category or source type.
+
+Complete the delegation when the applicable checks pass. If a check fails, correct the scope or prompt and rerun the sweep, or finish the affected portion with native analysis.
